@@ -1,15 +1,13 @@
-import cd.go.plugin.buildsrc.license.NoticeFileGenerator
-import cd.go.plugin.buildsrc.license.TeeRenderer
+import com.github.jk1.license.ProjectData
+import com.github.jk1.license.render.ReportRenderer
 import com.github.jk1.license.render.SimpleHtmlReportRenderer
 
 plugins {
-    id "com.github.jk1.dependency-license-report"
+    id 'java'
+    id 'com.github.jk1.dependency-license-report' version '2.0'
 }
 
 group 'cd.go.plugin.config.yaml'
-
-apply plugin: 'java'
-apply plugin: "com.github.jk1.dependency-license-report"
 
 project.ext {
     pluginDesc = [
@@ -47,6 +45,7 @@ dependencies {
 
 processResources {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    inputs.properties project.pluginDesc
     from("src/main/resource-templates") {
         filesMatching('*') {
             expand project.pluginDesc
@@ -105,7 +104,6 @@ jar {
 
     from(generateLicenseReport) {
         into "dependency-license-report"
-        exclude "NOTICE.txt"
     }
 
     from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
@@ -115,6 +113,39 @@ jar {
     exclude "META-INF/*.RSA"
 }
 
+class AllowedLicensesHtmlReportRenderer implements ReportRenderer {
+    static final List<String> ALLOWED_LICENSES = [
+            'Apache License, Version 2.0',
+            'Apache 2.0',
+            'Apache-2.0',
+            'The Apache Software License, Version 2.0',
+            'New BSD License'
+    ]
+
+    ReportRenderer html = new SimpleHtmlReportRenderer()
+
+    @Override
+    void render(ProjectData projectData) {
+        html.render(projectData)
+
+        def violations = projectData.allDependencies.findResults { data ->
+            def moduleDesc = "${data.group}:${data.name}:${data.version}"
+            def pomLicenses = data.poms.empty ? [] : data.poms.first().licenses
+            if (pomLicenses.empty) {
+                return "POM file for ${moduleDesc} does not contain license information"
+            }
+            if (!pomLicenses.any { ALLOWED_LICENSES.contains(it.name) }) {
+                return "Unsupported license '${pomLicenses}', from module '${moduleDesc}'"
+            }
+            return null
+        }
+
+        if (!violations.empty) {
+            throw new GradleException("There were the following errors with enforcing licensing\n${violations.collect { "\t${it}" }.join("\n")}")
+        }
+    }
+}
+
 licenseReport {
-    renderers = [new NoticeFileGenerator(new TeeRenderer(new SimpleHtmlReportRenderer()), "${project.buildDir}/reports/dependency-license/")]
+    renderers = [new AllowedLicensesHtmlReportRenderer()]
 }

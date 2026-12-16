@@ -71,11 +71,14 @@ And this is done by the GoCD server:
 
 ## Environment setup
 
-To build and test this plugin, you'll need java jdk >= 11.
+`mise.toml` pins Java, go-jsonnet, and jsonnet-bundler, and `mise.lock` records their checksums.
+The tests run `jsonnet` and `jb`. The Gradle wrapper pins Gradle.
+Install [mise](https://mise.jdx.dev/getting-started.html), then run:
 
-If you have local java environment, then you may run all tests and create a ready to use jar with:
 ```bash
-./gradlew test jar
+mise run setup  # install the pinned tools
+mise run test   # run the tests
+mise run build  # build the jar in build/libs
 ```
 
 ## Versioning
