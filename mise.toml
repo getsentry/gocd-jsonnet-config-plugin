@@ -1,0 +1,22 @@
+min_version = "2026.12.5"
+
+[settings]
+minimum_release_age = "7d"
+
+# go-jsonnet and jsonnet-bundler match Sentry's GoCD server image, which runs
+# them when it parses config repos. Java matches getsentry/gocd.
+[tools]
+go-jsonnet = "0.20.0"
+java = "temurin-21.0.6+7.0.LTS"
+jsonnet-bundler = "0.5.1"
+
+[tasks.setup]
+description = "Install the pinned tools"
+
+[tasks.test]
+description = "Run the unit and integration tests"
+run = ["./gradlew test"]
+
+[tasks.build]
+description = "Build the plugin jar in build/libs"
+run = ["./gradlew assemble"]
