@@ -7,48 +7,33 @@ on:
         description: Version to release (v1.0.0)
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   release:
     name: "Release"
 
     runs-on: "ubuntu-latest"
 
+    permissions:
+      contents: write
+
+    env:
+      ORG_GRADLE_PROJECT_version: ${{ github.event.inputs.version }}
+
     steps:
-      - uses: actions/checkout@v3
-      - name: Install go
-        uses: actions/setup-go@v4
-      - name: Install Jsonnet
-        run: |
-          go install github.com/google/go-jsonnet/cmd/jsonnet@latest
-          go install -a github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb@latest
-      - uses: gradle/gradle-build-action@v2
-      - run: gradle clean test
-      - run: gradle clean assemble -Dorg.gradle.project.version="${{ github.event.inputs.version }}"
-      - name: "Create release"
-        uses: "actions/github-script@v6"
-        env:
-          VERSION: ${{ github.event.inputs.version }}
+      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
         with:
-          script: |
-            const fs = require('fs');
-            try {
-              const filename = `jsonnet-config-plugin-${process.env.VERSION}.jar`
-              const release = await github.rest.repos.createRelease({
-                draft: false,
-                generate_release_notes: true,
-                name: process.env.VERSION,
-                owner: context.repo.owner,
-                prerelease: false,
-                repo: context.repo.repo,
-                tag_name: process.env.VERSION,
-              });
-              await github.rest.repos.uploadReleaseAsset({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                release_id: release.data.id,
-                name: filename,
-                data: await fs.readFileSync(`build/libs/${filename}`),
-              });
-            } catch (error) {
-              core.setFailed(error.message);
-            }
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.5
+          cache: false
+      - run: mise run test
+      - run: mise run build
+      - name: "Create release"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create --title "$ORG_GRADLE_PROJECT_version" --generate-notes -- "$ORG_GRADLE_PROJECT_version" "build/libs/jsonnet-config-plugin-$ORG_GRADLE_PROJECT_version.jar"
