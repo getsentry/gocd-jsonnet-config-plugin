@@ -36,4 +36,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create --title "$ORG_GRADLE_PROJECT_version" --generate-notes -- "$ORG_GRADLE_PROJECT_version" "build/libs/jsonnet-config-plugin-$ORG_GRADLE_PROJECT_version.jar"
+        run: gh release create --title "$ORG_GRADLE_PROJECT_version" --generate-notes --target "$GITHUB_SHA" -- "$ORG_GRADLE_PROJECT_version" "build/libs/jsonnet-config-plugin-$ORG_GRADLE_PROJECT_version.jar"
